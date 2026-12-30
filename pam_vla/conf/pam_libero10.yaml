@@ -1,0 +1,49 @@
+defaults:
+  - config_libero
+  - _self_
+
+libero_benchmark: libero_10
+root_data_dir: ${oc.env:PAM_LIBERO_DATASET_ROOT,/datasets/libero/datasets}
+log_dir: ./outputs/pam_libero10
+batch_size: 16
+devices: 2
+max_epochs: 40
+
+datamodule:
+  datasets:
+    custom_data_path: ${root_data_dir}
+  num_workers: ${num_workers}
+  sketch_representation: bspline
+  sketch_num_control_points: 12
+  sketch_spline_degree: 3
+  sketch_spline_samples: 64
+
+callbacks:
+  rollout_lh:
+    rollout_freq: 5
+
+model:
+  load_pretrained: false
+  pretrained_model_path: null
+  sampling_type: uniform
+  dit_lr_scale: 5.0
+  use_proprio_input: true
+  proprio_input_dim: ${proprio_dims}
+  proprio_noise_std: 0.0
+  use_sketches: true
+  num_sketch_tokens: 11
+  sketch_dim: 7
+  sketch_attn_mode: causal
+  sketch_bidirectional_attn: false
+  sketch_flow_mode: sketch_lead
+  sketch_train_timestep_mode: lead_aligned
+  sketch_shared_timestep_prob: 0.0
+  sketch_lead_fraction: 0.125
+  num_sampling_steps: 12
+  action_loss_weight: 1.0
+  sketch_loss_weight: 0.2
+  sketch_path_loss_weight: 0.2
+  lr_scheduler:
+    lr_scheduler:
+      total_steps: 40000
+      final_lr_scale: 0.05

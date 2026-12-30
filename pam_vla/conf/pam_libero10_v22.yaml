@@ -1,0 +1,44 @@
+defaults:
+  - pam_libero10
+  - _self_
+
+log_dir: ./outputs/pam_libero10_v22
+max_epochs: 45
+img_size: 112
+rgb_static_shift_pad: 10
+rgb_gripper_shift_pad: 4
+multistep: 8
+rollout_lh_skip_epochs: 19
+
+trainer:
+  log_every_n_steps: 20
+
+datamodule:
+  action_offset: 1
+  sketch_num_control_points: 16
+  sketch_num_tokens: 15
+
+callbacks:
+  checkpoint:
+    save_top_k: 3
+  rollout_lh:
+    render_size: 128
+  ema:
+    power: 0.75
+
+model:
+  num_sketch_tokens: ${datamodule.sketch_num_tokens}
+  sketch_loss_weight: 0.3
+  sketch_path_loss_weight: 0.0
+  freeze_vlm_embeddings: true
+  vlm_weight_decay: 0.01
+  dit_lr_scale: 6.0
+  optimizer:
+    learning_rate: 1.25e-5
+  lr_scheduler:
+    lr_scheduler:
+      lr: ${model.optimizer.learning_rate}
+      init_lr: ${model.optimizer.learning_rate}
+      total_steps: 45000
+      final_lr_scale: 0.02
+      phase_ratio: "(0.05, 0.45, 0.50)"

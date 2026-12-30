@@ -1,0 +1,118 @@
+defaults:
+  - task: pusht_lowdim_sketch
+  - _self_
+
+name: pusht_state_sketch_df_ddpm100_paperhp
+_target_: diffusion_policy.workspace.train_pam_joint_transformer_workspace.TrainPamJointTransformerWorkspace
+task_name: ${task.name}
+exp_name: pusht_state_sketch_df_ddpm100_paperhp
+horizon: 16
+n_obs_steps: 2
+n_action_steps: 8
+n_latency_steps: 0
+past_action_visible: false
+keypoint_visible_rate: 1.0
+num_control_points: 12
+spline_degree: 3
+num_path_samples: 64
+sketch_dim: 2
+
+policy:
+  _target_: diffusion_policy.policy.diffusion_transformer_bspline_sketch_lowdim_policy.DiffusionTransformerBSplineSketchLowdimPolicy
+  noise_scheduler:
+    _target_: diffusers.schedulers.scheduling_ddpm.DDPMScheduler
+    num_train_timesteps: 100
+    beta_start: 0.0001
+    beta_end: 0.02
+    beta_schedule: squaredcos_cap_v2
+    variance_type: fixed_small
+    clip_sample: true
+    prediction_type: epsilon
+  horizon: ${horizon}
+  obs_dim: ${task.obs_dim}
+  action_dim: ${task.action_dim}
+  n_action_steps: ${n_action_steps}
+  n_obs_steps: ${n_obs_steps}
+  num_inference_steps: 100
+  sketch_dim: ${sketch_dim}
+  num_control_points: ${num_control_points}
+  spline_degree: ${spline_degree}
+  num_path_samples: ${num_path_samples}
+  action_loss_weight: 1.0
+  sketch_loss_weight: 0.2
+  independent_timesteps: true
+  sketch_lead: 0
+  n_layer: 8
+  n_cond_layers: 0
+  n_head: 4
+  n_emb: 256
+  p_drop_emb: 0.0
+  p_drop_attn: 0.01
+  causal_attn: true
+  time_as_cond: true
+  obs_as_cond: true
+  conditioning: adaln_zero
+
+ema:
+  _target_: diffusion_policy.model.diffusion.ema_model.EMAModel
+  update_after_step: 0
+  inv_gamma: 1.0
+  power: 0.75
+  min_value: 0.0
+  max_value: 0.9999
+
+dataloader:
+  batch_size: 256
+  num_workers: 1
+  shuffle: true
+  pin_memory: true
+  persistent_workers: false
+val_dataloader:
+  batch_size: 256
+  num_workers: 1
+  shuffle: false
+  pin_memory: true
+  persistent_workers: false
+optimizer:
+  transformer_weight_decay: 1.0e-1
+  learning_rate: 1.0e-4
+  betas: [0.9, 0.95]
+training:
+  device: cuda:0
+  seed: 42
+  debug: false
+  resume: true
+  lr_scheduler: cosine
+  lr_warmup_steps: 1000
+  num_epochs: 4500
+  lr_num_epochs: 4500
+  gradient_accumulate_every: 1
+  use_ema: true
+  rollout_every: 50
+  checkpoint_every: 50
+  val_every: 1
+  sample_every: 5
+  max_train_steps: null
+  max_val_steps: null
+  tqdm_interval_sec: 10.0
+logging:
+  project: pam_dp
+  resume: true
+  mode: offline
+  name: pusht_state_sketch_df_ddpm100_paperhp_seed42
+  tags: [pusht, state, sketch_df_dit, ddpm100, paper_protocol, paper_pusht_hparams]
+  id: null
+  group: pusht_state_sketch_df_ddpm100_paperhp_seed42
+checkpoint:
+  topk:
+    monitor_key: test_mean_score
+    mode: max
+    k: 5
+    format_str: epoch={epoch:04d}-selection_mean_score={test_mean_score:.6f}.ckpt
+  save_last_ckpt: true
+  save_last_snapshot: false
+hydra:
+  job:
+    override_dirname: ${name}
+  run:
+    dir: data/outputs/pusht_state_sketch_df_ddpm100_paperhp_seed42

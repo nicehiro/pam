@@ -1,0 +1,38 @@
+defaults:
+  - annotations: new_playtable_validation
+  - callbacks/rollout_lh/tasks@tasks: new_playtable_tasks
+
+eval_cfg_overwrite:
+  datamodule:
+    datasets:
+      lang_dataset:
+        lang_folder: lang_annotations
+  model:
+    num_sampling_steps: ${num_sampling_steps}
+
+train_folder: ???
+checkpoint: ???
+device: 0
+
+
+log_dir: ./outputs/eval/calvin
+dataset_path: ???
+num_videos: 0
+debug: False
+
+log_wandb: False
+wandb_entity: ${oc.env:WANDB_ENTITY,null}
+
+num_sequences: 100
+ep_len: 360
+num_sampling_steps: 4
+multistep: 10
+
+# Profiling configuration
+enable_profiling: true
+profiling_warmup_steps: 5
+
+# Attention visualization configuration
+visualize_attention: false
+attention_alpha: 0.4
+attention_fps: 30

@@ -1,0 +1,113 @@
+# FLOWERVLA Configuration
+_target_: flower.models.flower.FLOWERVLA
+_recursive_: false
+
+# VLM Configuration
+vlm_path: microsoft/Florence-2-large
+freeze_florence: False
+freeze_vision_tower: False
+freeze_vlm_embeddings: False
+vlm_prompt_style: default
+token_dropout: 0.1 # Added token dropout parameter
+
+# Model Structure
+multistep: ${multistep}
+num_sampling_steps: 4
+lowdim_obs_dim: 7
+action_dim: 7
+act_window_size: 10
+
+# pretraining stuff
+load_pretrained: False
+pretrained_model_path: null
+# Model flags
+use_second_view: True
+second_view_key: image_wrist
+action_type_adaln: True
+use_causal_attention: true
+use_cross_attn: True
+use_adaln_cond: false
+use_readout_token: false
+return_act_chunk: false
+
+# ==============================================================================
+# Pre-VLM Vision Token Selection (LightVLA-style)
+# Selects vision patches BEFORE VLM encoder using text-tokenized queries.
+# Uses binary gating: tokens selected by any query are kept, others zeroed.
+# Selection mode options:
+#   - text: Use task/instruction text as query (original LightVLA)
+#   - proprio: Use text-tokenized proprio state as query
+#   - text_proprio: Concatenate text + proprio as query source
+# ==============================================================================
+use_pre_vlm_selection: false
+pre_vlm_selection_mode: "text_proprio" # text | proprio | text_proprio
+pre_vlm_use_residual: true
+pre_vlm_num_bins: 256
+pre_vlm_min_value: -3.0
+pre_vlm_max_value: 3.0
+pre_vlm_noise_start: 1.0
+pre_vlm_noise_end: 0.01
+
+# DiT Configuration
+sampling_type: uniform
+dit_dim: 1024
+n_heads: 16
+n_layers: 18
+attn_pdrop: 0.1
+resid_pdrop: 0.1
+mlp_pdrop: 0.1
+
+# RoPE Configuration
+use_rope: true
+use_nope: false
+query_seq_len: 100
+rope_theta: 32.0
+
+# Proprioception Input Conditioning
+use_proprio_input: false
+proprio_input_dim: ${proprio_dims}
+proprio_noise_std: 0.0
+proprio_history_len: ${oc.select:datamodule.proprio_history_len,1}
+proprio_history_stride: ${oc.select:datamodule.proprio_history_stride,1}
+proprio_history_mode: tokens
+proprio_history_dropout: 0.0
+vlm_weight_decay: null
+
+# Sketch Configuration (SketchVLA)
+use_sketches: ${oc.select:datamodule.use_sketches,false}
+sketch_dim: 7
+num_sketch_tokens: ${oc.select:datamodule.sketch_num_tokens,11}
+sketch_representation: ${oc.select:datamodule.sketch_representation,bspline}
+sketch_spline_samples: ${oc.select:datamodule.sketch_spline_samples,64}
+sketch_loss_weight: 1.0 # lambda_g
+sketch_path_loss_weight: 0.0 # decoded B-spline path auxiliary, disabled by default
+mask_zero_sketch_loss: false # mask out t_sketch == 0 samples from sketch velocity loss
+action_loss_weight: 1.0 # lambda_a
+sketch_attn_mode: "full" # attention among sketch tokens: "full" or "causal"
+sketch_flow_mode: "shared" # shared | independent | sketch_lead | front
+sketch_train_timestep_mode: "front" # front | random_all | group_shared
+sketch_shared_timestep_prob: 1.0 # probability of t_action=t_sketch during sketch training
+sketch_lead_fraction: 0.5 # fraction of sampling steps used to denoise sketches before actions
+sketch_front_group_lead: 0.5 # extra lead that resolves sketches before actions in front mode
+sketch_front_sketch_lead: 0.15 # within-sketch near-to-far lead in front mode
+sketch_front_action_lead: 0.15 # within-action early-to-late lead in front mode
+sketch_bidirectional_attn: false # allow sketch tokens to attend to action tokens
+
+# Optimizer Configuration
+optimizer_type: adamw
+
+optimizer:
+  _target_: torch.optim.AdamW
+  transformer_weight_decay: 0.05
+  learning_rate: 2e-5
+  betas: [0.9, 0.95]
+
+# Learning Rate Scheduler
+lr_scheduler:
+  lr_scheduler:
+    init_lr: 2e-5
+    init_lr_scale: 0.1
+    final_lr_scale: 0.5
+    total_steps: 50000
+    phase_ratio: "(0.05, 0.1, 0.85)"
+    lr: 2e-5
